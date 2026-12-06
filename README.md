@@ -154,4 +154,4 @@ make test_e2e    # サーバを起動して HTTP API・SSE・MCP を検証
 
 ## ライセンス
 
-MIT
+DuckDB と同じ MIT License です（[LICENSE](LICENSE)）。
