@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DuckDB Web</title>
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/assets/app.css">
+</head>
+<body>
+  <header id="topbar">
+    <div class="brand"><img src="/assets/favicon.svg" alt="" width="22" height="22"><span>DuckDB Web</span></div>
+    <input id="notebook-title" class="title-input" spellcheck="false" aria-label="Notebook name">
+    <div class="spacer"></div>
+    <button id="run-all" class="btn" title="Run all cells">&#9654;&#9654; Run all</button>
+    <button id="cancel" class="btn" title="Cancel the running query">&#9632; Cancel</button>
+    <label class="toggle" title="Follow notebooks and cells changed through MCP">
+      <input type="checkbox" id="follow-mcp" checked> Follow MCP
+    </label>
+    <button id="mcp-info" class="btn" title="Connect an MCP client">MCP</button>
+    <button id="theme" class="btn icon" title="Toggle dark mode">&#9790;</button>
+    <span id="live" class="live" title="Live connection to DuckDB"></span>
+  </header>
+  <div id="layout">
+    <aside id="sidebar">
+      <section class="side-section">
+        <div class="side-header">
+          <span>Notebooks</span>
+          <button id="new-notebook" class="btn icon small" title="New notebook">+</button>
+        </div>
+        <ul id="notebook-list" class="list"></ul>
+      </section>
+      <section class="side-section grow">
+        <div class="side-header">
+          <span>Attached databases</span>
+          <span>
+            <button id="attach" class="btn icon small" title="Attach a database">&#8853;</button>
+            <button id="refresh-catalog" class="btn icon small" title="Refresh">&#8635;</button>
+          </span>
+        </div>
+        <input id="catalog-filter" class="filter" placeholder="Filter tables and columns" spellcheck="false">
+        <div id="catalog" class="tree"></div>
+      </section>
+      <div class="side-footer">
+        Drop CSV, Parquet or JSON files anywhere to load them.
+        <label class="link">or choose a file<input type="file" id="file-input" hidden multiple></label>
+      </div>
+    </aside>
+    <div id="sidebar-resizer" class="resizer"></div>
+    <main id="main">
+      <div id="cells"></div>
+      <div class="add-cell-bar">
+        <button id="add-cell" class="btn">+ Add cell</button>
+      </div>
+    </main>
+    <aside id="details" hidden>
+      <div class="details-header">
+        <span id="details-title"></span>
+        <span>
+          <button id="details-query" class="btn small" title="Query this table in a new cell">Query</button>
+          <button id="details-close" class="btn icon small" title="Close">&#10005;</button>
+        </span>
+      </div>
+      <div id="details-body"></div>
+    </aside>
+  </div>
+  <div id="drop-overlay" hidden><div>Drop files to load them into DuckDB</div></div>
+  <div id="toasts"></div>
+  <div id="completion" class="completion" hidden></div>
+  <dialog id="mcp-dialog">
+    <h3>Model Context Protocol</h3>
+    <p>This DuckDB exposes an MCP endpoint (Streamable HTTP). Notebook changes made by an MCP client
+      appear here live.</p>
+    <label>Endpoint</label>
+    <pre id="mcp-endpoint"></pre>
+    <label>Claude Code</label>
+    <pre id="mcp-claude"></pre>
+    <label>JSON configuration</label>
+    <pre id="mcp-json"></pre>
+    <form method="dialog"><button class="btn">Close</button></form>
+  </dialog>
+  <script src="/assets/app.js"></script>
+</body>
+</html>
