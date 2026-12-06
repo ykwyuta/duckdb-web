@@ -150,6 +150,7 @@ UI からの操作も MCP からの操作も同じサーバ側の処理を通り
 ```bash
 make test        # SQL logic tests（test/sql）
 make test_e2e    # サーバを起動して HTTP API・SSE・MCP を検証
+# BUILD=release でリリースビルドを対象にします（既定は reldebug）
 ```
 
 ## ライセンス
