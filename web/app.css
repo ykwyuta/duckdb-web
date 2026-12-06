@@ -308,6 +308,7 @@ table.grid tbody tr:hover td { background: var(--panel-2); }
 .nullbar > div { height: 100%; background: var(--warn); }
 
 /* details panel */
+#details[hidden] { display: none; }
 #details {
   width: 460px;
   border-left: 1px solid var(--border);

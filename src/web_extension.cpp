@@ -83,8 +83,7 @@ void OpenBrowser(const string &url) {
 	(void)rc;
 }
 
-unique_ptr<FunctionData> BindWebUI(WebUIAction action, vector<LogicalType> &return_types,
-                                   vector<Identifier> &names) {
+unique_ptr<FunctionData> BindWebUI(WebUIAction action, vector<LogicalType> &return_types, vector<Identifier> &names) {
 	names.emplace_back("result");
 	return_types.push_back(action == WebUIAction::IS_STARTED ? LogicalType::BOOLEAN : LogicalType::VARCHAR);
 	return make_uniq<WebUIBindData>(action);

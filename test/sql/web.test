@@ -49,7 +49,7 @@ The web UI server is not running
 statement error
 SET web_ui_port = 'abc';
 ----
-<REGEX>:.*Conversion Error.*
+<REGEX>:.*Could not convert string 'abc'.*
 
 statement ok
 SET web_ui_port = 70000;

@@ -49,8 +49,8 @@ class Client:
         assert status == 200, (status, body)
         return body, headers
 
-    def tool(self, name, **arguments):
-        body, _ = self.mcp("tools/call", {"name": name, "arguments": arguments})
+    def tool(self, tool_name, **arguments):
+        body, _ = self.mcp("tools/call", {"name": tool_name, "arguments": arguments})
         result = body["result"]
         text = result["content"][0]["text"]
         try:
@@ -154,6 +154,15 @@ def main():
         _, state = listener.wait_for(lambda t, d: t == "cell_state" and d["cell_id"] == cell and d["status"] == "error")
         check("boom" in state["error"], "errors are reported")
         check(os.path.exists(os.path.join(data_dir, "notebooks", nb["id"] + ".json")), "notebooks are persisted")
+        client.request("PATCH", f"/api/notebooks/{nb['id']}/cells/{cell}",
+                       {"sql": "SELECT sum(a.range * b.range) FROM range(1000000) a, range(1000000) b"})
+        client.request("POST", f"/api/notebooks/{nb['id']}/cells/{cell}/run")
+        listener.wait_for(lambda t, d: t == "cell_state" and d["cell_id"] == cell and d["status"] == "running")
+        time.sleep(0.5)
+        status, cancel, _ = client.request("POST", f"/api/notebooks/{nb['id']}/cancel")
+        check(cancel["cancelled"], "a running query can be cancelled")
+        listener.wait_for(lambda t, d: t == "cell_state" and d["cell_id"] == cell and d["status"] == "cancelled")
+        check(True, "the cancellation is published")
 
         status, upload, _ = client.request("POST", "/api/upload?filename=people.csv", b"name,age\nann,31\nbob,42\n",
                                            headers={"Content-Type": "application/octet-stream"})

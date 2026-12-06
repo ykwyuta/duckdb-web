@@ -47,6 +47,10 @@
     return data;
   }
 
+  function children(...items) {
+    return items.flat().filter((x) => x !== null && x !== undefined && x !== false);
+  }
+
   function debounce(fn, ms) {
     let t;
     return (...args) => { clearTimeout(t); t = setTimeout(() => fn(...args), ms); };
@@ -541,19 +545,19 @@
       if (running) {
         this.progressEl.classList.add('indeterminate');
         this.statusEl.className = 'status';
-        this.statusEl.replaceChildren(h('span', { text: result.status === 'queued' ? 'Queued…' : 'Running…' }),
-          result.source === 'mcp' ? h('span', { class: 'badge', text: 'MCP' }) : null);
+        this.statusEl.replaceChildren(...children(h('span', { text: result.status === 'queued' ? 'Queued…' : 'Running…' }),
+          result.source === 'mcp' ? h('span', { class: 'badge', text: 'MCP' }) : null));
         return;
       }
       const badge = result.source === 'mcp' ? h('span', { class: 'badge', title: 'Run by an MCP client', text: 'MCP' }) : null;
       if (result.status === 'success') {
         this.statusEl.className = 'status ok';
         const rows = result.columns.length ? `${formatCount(result.row_count)} row${result.row_count === 1 ? '' : 's'}` : result.statement_type;
-        this.statusEl.replaceChildren(h('span', { text: `✓ ${rows}` }), h('span', { text: formatMs(result.elapsed_ms) }), badge);
+        this.statusEl.replaceChildren(...children(h('span', { text: `✓ ${rows}` }), h('span', { text: formatMs(result.elapsed_ms) }), badge));
       } else if (result.status === 'error' || result.status === 'cancelled') {
         this.statusEl.className = 'status error';
-        this.statusEl.replaceChildren(h('span', { text: result.status === 'cancelled' ? 'Cancelled' : `✗ ${result.error_type || 'Error'}` }),
-          h('span', { text: formatMs(result.elapsed_ms) }), badge);
+        this.statusEl.replaceChildren(...children(h('span', { text: result.status === 'cancelled' ? 'Cancelled' : `✗ ${result.error_type || 'Error'}` }),
+          h('span', { text: formatMs(result.elapsed_ms) }), badge));
       }
       if (isNewRun) this.renderResult();
     }
@@ -575,9 +579,10 @@
       const tabs = h('div', { class: 'tabs' },
         h('button', { class: `tab ${this.tab === 'table' ? 'active' : ''}`, onclick: () => { this.tab = 'table'; this.renderResult(); } }, 'Table'),
         h('button', { class: `tab ${this.tab === 'columns' ? 'active' : ''}`, onclick: () => { this.tab = 'columns'; this.renderResult(); } }, 'Columns'));
+      const plural = (n, word) => `${formatCount(n)} ${word}${n === 1 ? '' : 's'}`;
       const info = result.truncated
-        ? `${formatCount(result.row_count)} rows (${formatCount(result.stored_rows)} kept) · ${result.columns.length} columns`
-        : `${formatCount(result.row_count)} rows · ${result.columns.length} columns`;
+        ? `${plural(result.row_count, 'row')} (${formatCount(result.stored_rows)} kept) \u00B7 ${plural(result.columns.length, 'column')}`
+        : `${plural(result.row_count, 'row')} \u00B7 ${plural(result.columns.length, 'column')}`;
       const base = `/api/notebooks/${result.notebook_id}/cells/${result.cell_id}`;
       const bar = h('div', { class: 'result-bar' }, tabs, h('span', { text: info }), h('span', { class: 'spacer' }),
         h('button', { class: 'btn ghost small', title: 'Copy as TSV (pastes into spreadsheets)', onclick: () => copyResult(base, 'tsv') }, 'Copy'),
@@ -763,7 +768,7 @@
         stats, chart);
     });
     const note = summary.complete ? null : h('div', { class: 'grid-more', text: `Statistics over the first ${formatCount(summary.row_count)} rows` });
-    container.replaceChildren(h('div', { class: 'columns-view' }, cards), note);
+    container.replaceChildren(...children(h('div', { class: 'columns-view' }, cards), note));
   }
 
   // ---------------------------------------------------------------------------
@@ -934,18 +939,19 @@
 
   function caretCoordinates(ta, pos) {
     const style = getComputedStyle(ta);
+    const rect = ta.getBoundingClientRect();
     const mirror = h('div', { style: {
-      position: 'absolute', visibility: 'hidden', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere',
-      font: style.font, padding: style.padding, width: `${ta.clientWidth}px`, tabSize: style.tabSize,
+      position: 'fixed', visibility: 'hidden', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', boxSizing: 'border-box',
+      font: style.font, lineHeight: style.lineHeight, padding: style.padding, tabSize: style.tabSize,
+      left: `${rect.left}px`, top: `${rect.top}px`, width: `${rect.width}px`,
     } });
     mirror.textContent = ta.value.slice(0, pos);
-    const marker = h('span', { text: '​' });
+    const marker = h('span', { text: '\u200b' });
     mirror.append(marker);
     document.body.append(mirror);
-    const rect = ta.getBoundingClientRect();
-    const result = { left: rect.left + marker.offsetLeft, top: rect.top + marker.offsetTop + parseFloat(style.lineHeight || '18') };
+    const m = marker.getBoundingClientRect();
     mirror.remove();
-    return result;
+    return { left: m.left, top: m.bottom };
   }
 
   function showCompletion(view, items, start) {
@@ -960,8 +966,14 @@
     }, item)));
     const pos = caretCoordinates(view.textarea, view.textarea.selectionStart);
     box.style.left = `${Math.min(pos.left, window.innerWidth - 260)}px`;
-    box.style.top = `${Math.min(pos.top + 2, window.innerHeight - 250)}px`;
     box.hidden = false;
+    const lineHeight = parseFloat(getComputedStyle(view.textarea).lineHeight) || 20;
+    if (pos.top + box.offsetHeight + 4 > window.innerHeight) {
+      // not enough room below the caret: open upwards
+      box.style.top = `${Math.max(0, pos.top - lineHeight - box.offsetHeight - 2)}px`;
+    } else {
+      box.style.top = `${pos.top + 2}px`;
+    }
   }
 
   function hideCompletion(view) {

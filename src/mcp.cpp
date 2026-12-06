@@ -28,9 +28,9 @@ const McpTool MCP_TOOLS[] = {
      "when the user should see the query and its result in a notebook.",
      R"JSON({"type":"object","properties":{"sql":{"type":"string","description":"One or more SQL statements; the result of the last one is returned"},"max_rows":{"type":"integer","description":"Maximum number of rows to return (default 100)"}},"required":["sql"]})JSON",
      false},
-    {"list_tables",
-     "List the attached databases, their schemas, tables and views with their columns and types.",
-     R"JSON({"type":"object","properties":{"database":{"type":"string","description":"Only list this database"}}})JSON", true},
+    {"list_tables", "List the attached databases, their schemas, tables and views with their columns and types.",
+     R"JSON({"type":"object","properties":{"database":{"type":"string","description":"Only list this database"}}})JSON",
+     true},
     {"describe_table",
      "Describe a table or view: columns and types, the row count and, with summarize=true, per-column statistics "
      "(min, max, distinct count, null percentage, quartiles) and a preview of the first rows.",

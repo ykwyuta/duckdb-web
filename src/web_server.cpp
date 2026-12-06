@@ -422,13 +422,11 @@ void WebServer::RegisterRoutes() {
 		res.set_content(reinterpret_cast<const char *>(asset->data), asset->size, asset->content_type);
 	};
 	svr.Get("/", [serve_asset](const HttpRequest &, HttpResponse &res) { serve_asset("index.html", res); });
-	svr.Get(R"(/assets/([A-Za-z0-9_\-\.]+))", [serve_asset](const HttpRequest &req, HttpResponse &res) {
-		serve_asset(Match(req, 1), res);
-	});
+	svr.Get(R"(/assets/([A-Za-z0-9_\-\.]+))",
+	        [serve_asset](const HttpRequest &req, HttpResponse &res) { serve_asset(Match(req, 1), res); });
 
-	svr.Get("/api/info", [this](const HttpRequest &, HttpResponse &res) {
-		Guarded(res, [&]() { SendJson(res, InfoJson()); });
-	});
+	svr.Get("/api/info",
+	        [this](const HttpRequest &, HttpResponse &res) { Guarded(res, [&]() { SendJson(res, InfoJson()); }); });
 
 	// Server-Sent Events: every change to notebooks, results and the catalog
 	svr.Get("/api/events", [this](const HttpRequest &req, HttpResponse &res) {
@@ -444,7 +442,7 @@ void WebServer::RegisterRoutes() {
 		res.set_header("X-Accel-Buffering", "no");
 		auto first = std::make_shared<bool>(true);
 		res.set_chunked_content_provider("text/event-stream", [this, last, first](size_t,
-		                                                                           httplib::DataSink &sink) mutable {
+		                                                                          httplib::DataSink &sink) mutable {
 			string out;
 			if (*first) {
 				*first = false;
@@ -468,9 +466,8 @@ void WebServer::RegisterRoutes() {
 		});
 	});
 
-	svr.Get("/api/catalog", [this](const HttpRequest &, HttpResponse &res) {
-		Guarded(res, [&]() { SendJson(res, CatalogJson()); });
-	});
+	svr.Get("/api/catalog",
+	        [this](const HttpRequest &, HttpResponse &res) { Guarded(res, [&]() { SendJson(res, CatalogJson()); }); });
 	svr.Get("/api/table", [this](const HttpRequest &req, HttpResponse &res) {
 		Guarded(res, [&]() {
 			SendJson(res, TableSummaryJson(req.get_param_value("database"), req.get_param_value("schema"),
@@ -574,16 +571,15 @@ void WebServer::RegisterRoutes() {
 			SendJson(res, writer.Take());
 		});
 	});
-	svr.Patch(R"(/api/notebooks/([A-Za-z0-9_\-]+)/cells/([A-Za-z0-9_\-]+))",
-	          [this](const HttpRequest &req, HttpResponse &res) {
-		          Guarded(res, [&]() {
-			          auto body = ParseBody(req);
-			          auto notebook = store.UpdateCell(Match(req, 1), Match(req, 2),
-			                                           Json::GetString(body->Root(), "sql"));
-			          PublishNotebook(notebook, Json::GetString(body->Root(), "client"));
-			          SendJson(res, "{}");
-		          });
-	          });
+	svr.Patch(R"(/api/notebooks/([A-Za-z0-9_\-]+)/cells/([A-Za-z0-9_\-]+))", [this](const HttpRequest &req,
+	                                                                                HttpResponse &res) {
+		Guarded(res, [&]() {
+			auto body = ParseBody(req);
+			auto notebook = store.UpdateCell(Match(req, 1), Match(req, 2), Json::GetString(body->Root(), "sql"));
+			PublishNotebook(notebook, Json::GetString(body->Root(), "client"));
+			SendJson(res, "{}");
+		});
+	});
 	svr.Delete(R"(/api/notebooks/([A-Za-z0-9_\-]+)/cells/([A-Za-z0-9_\-]+))",
 	           [this](const HttpRequest &req, HttpResponse &res) {
 		           Guarded(res, [&]() {

@@ -383,8 +383,7 @@ static void SetError(CellResult &result, const string &message, const string &ty
 static void ExecuteStatements(Connection &connection, CellResult &out, idx_t max_rows) {
 	auto start = std::chrono::steady_clock::now();
 	auto finish = [&]() {
-		out.elapsed_ms =
-		    std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
+		out.elapsed_ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
 	};
 	vector<unique_ptr<SQLStatement>> statements;
 	try {
@@ -762,10 +761,10 @@ string WebServer::CatalogJson() {
 		schema->table_index[table.name] = schema->tables.size();
 		schema->tables.push_back(std::move(table));
 	});
-	auto column_result = RunChecked(*connection,
-	                                "SELECT database_name, schema_name, table_name, column_name, data_type, is_nullable "
-	                                "FROM duckdb_columns() WHERE NOT internal "
-	                                "ORDER BY database_name, schema_name, table_name, column_index");
+	auto column_result =
+	    RunChecked(*connection, "SELECT database_name, schema_name, table_name, column_name, data_type, is_nullable "
+	                            "FROM duckdb_columns() WHERE NOT internal "
+	                            "ORDER BY database_name, schema_name, table_name, column_index");
 	ForEachRow(*column_result, [&](DataChunk &chunk, idx_t row) {
 		auto schema = find_schema(GetText(chunk, 0, row), GetText(chunk, 1, row));
 		if (!schema) {
