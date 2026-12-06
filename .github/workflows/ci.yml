@@ -1,0 +1,59 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      duckdb_ref:
+        description: DuckDB branch, tag or commit to build against
+        type: string
+        default: main
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  DUCKDB_REPOSITORY: ykwyuta/duckdb
+  DUCKDB_REF: ${{ inputs.duckdb_ref || 'main' }}
+
+jobs:
+  linux:
+    name: Linux (x64)
+    runs-on: ubuntu-24.04
+    env:
+      GEN: ninja
+      BUILD: release
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          path: duckdb-web
+
+      - uses: actions/checkout@v6
+        with:
+          repository: ${{ env.DUCKDB_REPOSITORY }}
+          ref: ${{ env.DUCKDB_REF }}
+          path: duckdb
+
+      - name: Install build tools
+        run: |
+          sudo apt-get update -y -qq
+          sudo apt-get install -y -qq ninja-build
+
+      - name: Build
+        run: make -C duckdb-web release DUCKDB_SRCDIR="$GITHUB_WORKSPACE/duckdb"
+
+      - name: Check that the extensions are linked in
+        run: |
+          duckdb/build/release/duckdb -c "PRAGMA version"
+          duckdb/build/release/duckdb -c "SELECT extension_name, install_mode FROM duckdb_extensions() WHERE extension_name IN ('web', 'autocomplete')"
+
+      - name: SQL logic tests
+        run: make -C duckdb-web test DUCKDB_SRCDIR="$GITHUB_WORKSPACE/duckdb"
+
+      - name: End-to-end tests
+        run: make -C duckdb-web test_e2e DUCKDB_SRCDIR="$GITHUB_WORKSPACE/duckdb"
