@@ -1,0 +1,65 @@
+# name: test/sql/web.test
+# description: Starting and stopping the web UI server
+# group: [web]
+
+require web
+
+statement ok
+SET web_ui_port = 0;
+
+statement ok
+SET web_ui_data_dir = '__TEST_DIR__/web_ui';
+
+query I
+FROM web_ui_is_started();
+----
+false
+
+query I
+SELECT result LIKE 'Web UI started at http://127.0.0.1:%' FROM start_web_ui_server();
+----
+true
+
+query I
+FROM web_ui_is_started();
+----
+true
+
+# starting again keeps the running server
+query I
+SELECT result LIKE 'Web UI started at http://127.0.0.1:%' FROM start_web_ui_server();
+----
+true
+
+query I
+SELECT result LIKE 'Stopped the web UI server at http://127.0.0.1:%' FROM stop_web_ui_server();
+----
+true
+
+query I
+FROM web_ui_is_started();
+----
+false
+
+query I
+FROM stop_web_ui_server();
+----
+The web UI server is not running
+
+statement error
+SET web_ui_port = 'abc';
+----
+<REGEX>:.*Conversion Error.*
+
+statement ok
+SET web_ui_port = 70000;
+
+statement error
+CALL start_web_ui_server();
+----
+<REGEX>:.*web_ui_port must be between 0 and 65535.*
+
+query I
+SELECT count(*) FROM duckdb_settings() WHERE name LIKE 'web_ui_%';
+----
+5
